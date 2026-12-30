@@ -1,17 +1,93 @@
-"""SmartSpray Python Intelligent Agent (placeholder).
+"""SmartSpray Python Intelligent Agent entry point (Milestone 6).
 
-To be implemented after the Three.js simulator milestones are verified.
-This module will:
-- Observe room occupancy via webcam (person detection).
-- Incorporate scheduled spraying times, weather data, and safety conditions.
-- Decide when spraying should start or stop.
-- Send commands to the simulator over WebSockets.
+Hosts the WebSocket server (ws://localhost:8765) for the Three.js browser
+simulator and exposes the agent tool layer. Includes a simple interactive CLI
+to verify end-to-end communication with the simulator before adding OpenCV
+webcam detection (Milestone 7), intelligent tools (Milestone 8), and autonomous
+reasoning (Milestone 9).
 """
 
+from __future__ import annotations
 
-def main() -> None:
-    print("SmartSpray intelligent agent placeholder (not yet implemented).")
+import asyncio
+import json
+import logging
+
+from communication import SimulatorBridge
+from tools import SmartSprayTools
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="[%(asctime)s] %(levelname)s %(name)s: %(message)s",
+    datefmt="%H:%M:%S",
+)
+logger = logging.getLogger("smartspray.agent")
+
+
+class SmartSprayAgent:
+    """Core backend coordinator for the SmartSpray intelligent agent."""
+
+    def __init__(self, host: str = "localhost", port: int = 8765) -> None:
+        self.bridge = SimulatorBridge(host=host, port=port)
+        self.tools = SmartSprayTools(self.bridge)
+
+    async def start(self) -> None:
+        await self.bridge.start()
+
+    async def shutdown(self) -> None:
+        await self.bridge.stop()
+
+    async def run_cli(self) -> None:
+        """Interactive console for testing simulator communication in Milestone 6."""
+        print("\nSmartSpray Agent Backend ready.")
+        print(f"WebSocket server: {self.bridge.url}")
+        print("Open the browser simulator to connect, then type a command:")
+        print("  start   - send start_spray command")
+        print("  stop    - send stop_spray command")
+        print("  status  - request live simulator status")
+        print("  tools   - list registered agent tools")
+        print("  quit    - shut down the agent backend\n")
+
+        while True:
+            try:
+                raw = await asyncio.to_thread(input, "smartspray> ")
+            except (EOFError, KeyboardInterrupt):
+                print()
+                break
+
+            cmd = raw.strip().lower()
+            if not cmd:
+                continue
+
+            if cmd in {"quit", "exit"}:
+                break
+
+            if cmd == "start":
+                result = await self.tools.invoke("start_spray")
+                print(json.dumps(result, indent=2))
+            elif cmd == "stop":
+                result = await self.tools.invoke("stop_spray")
+                print(json.dumps(result, indent=2))
+            elif cmd == "status":
+                result = await self.tools.invoke("get_simulator_status")
+                print(json.dumps(result, indent=2))
+            elif cmd == "tools":
+                print(json.dumps(self.tools.list_tools(), indent=2))
+            else:
+                print(f"Unknown command: {cmd!r}. Try: start, stop, status, tools, quit.")
+
+
+async def main() -> None:
+    agent = SmartSprayAgent()
+    await agent.start()
+    try:
+        await agent.run_cli()
+    finally:
+        await agent.shutdown()
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

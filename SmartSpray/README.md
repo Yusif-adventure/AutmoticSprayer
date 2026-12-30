@@ -21,8 +21,10 @@ SmartSpray/
     index.html
     package.json
   agent/
-    agent.py                    # Placeholder for Python intelligent agent
-    tools.py                    # Placeholder for agent tools
+    agent.py                    # Agent entry point & WebSocket CLI (Milestone 6)
+    communication.py            # Async WebSocket server for simulator comms
+    tools.py                    # Registered agent tools (sim wired; vision/weather placeholders)
+    requirements.txt            # Python dependencies
   README.md
 ```
 
@@ -77,6 +79,17 @@ The simulator connects automatically to `ws://localhost:8765` (override via quer
 }
 ```
 
+## Setup & Running the Python Agent Backend (Milestone 6)
+
+```powershell
+cd SmartSpray\agent
+python -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+.\.venv\Scripts\python agent.py
+```
+
+The agent hosts `ws://localhost:8765`. Once the browser simulator is open, the top-right **Agent** pill turns green (**Connected**), and you can test commands directly in the terminal (`start`, `stop`, `status`, `tools`, `quit`).
+
 ## Milestones
 
 - **Milestone 1:** Vite + Three.js setup and loading `Atomated_Sprayer_Assembly.glb` with inspection logging.
@@ -84,3 +97,8 @@ The simulator connects automatically to `ws://localhost:8765` (override via quer
 - **Milestone 3:** Implement the mist particle effect emerging from the nozzle opening.
 - **Milestone 4:** Activate Start/Stop controls, status pill, and spray duration tracking.
 - **Milestone 5:** Prepare WebSocket interface for integration with the Python intelligent agent.
+- **Milestone 6:** Build the Python agent backend (`.venv`, `communication.py`, `tools.py`, `agent.py`).
+- **Milestone 7:** Integrate the PC webcam (OpenCV + person detection).
+- **Milestone 8:** Implement intelligent tools (camera, weather API, spray calculation, alarm).
+- **Milestone 9:** Implement agent reasoning and decision-making.
+- **Milestone 10:** Integrate everything end-to-end and test the complete workflow.

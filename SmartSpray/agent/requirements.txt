@@ -1,0 +1,10 @@
+# SmartSpray Python Agent Backend dependencies (Milestone 6)
+websockets>=14.0
+
+# Future milestones (uncomment as implemented):
+# Milestone 7 (webcam person detection):
+# opencv-python
+# ultralytics
+#
+# Milestone 8 (weather API):
+# requests
