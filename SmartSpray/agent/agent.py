@@ -33,10 +33,8 @@ class SmartSprayAgent:
 
     async def start(self) -> None:
         await self.bridge.start()
-        self.tools.start_camera()
 
     async def shutdown(self) -> None:
-        self.tools.stop_camera()
         await self.bridge.stop()
 
     async def run_cli(self) -> None:
@@ -47,7 +45,6 @@ class SmartSprayAgent:
         print("  start   - send start_spray command")
         print("  stop    - send stop_spray command")
         print("  status  - request live simulator status")
-        print("  room    - check the room with the webcam")
         print("  tools   - list registered agent tools")
         print("  quit    - shut down the agent backend\n")
 
@@ -74,13 +71,10 @@ class SmartSprayAgent:
             elif cmd == "status":
                 result = await self.tools.invoke("get_simulator_status")
                 print(json.dumps(result, indent=2))
-            elif cmd == "room":
-                result = await self.tools.invoke("check_room_occupancy")
-                print(json.dumps(result, indent=2))
             elif cmd == "tools":
                 print(json.dumps(self.tools.list_tools(), indent=2))
             else:
-                print(f"Unknown command: {cmd!r}. Try: start, stop, status, room, tools, quit.")
+                print(f"Unknown command: {cmd!r}. Try: start, stop, status, tools, quit.")
 
 
 async def main() -> None:

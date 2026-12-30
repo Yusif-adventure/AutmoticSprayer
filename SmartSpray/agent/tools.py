@@ -4,28 +4,16 @@ Milestone 6:
 - Defines the full set of tool contracts planned in the roadmap.
 - Wires simulator-control tools (`start_spray`, `stop_spray`, `get_simulator_status`)
   directly to the WebSocket `SimulatorBridge`.
-- Leaves weather, spray calculation, and alarm tools as well-typed
-  placeholders to be implemented in Milestone 8.
-
-Milestone 7:
-- Wires `check_room_occupancy` to the webcam module in `SmartSpray/smartspray-camera`.
+- Leaves webcam, weather, spray calculation, and alarm tools as well-typed
+  placeholders to be implemented in Milestones 7 and 8.
 """
 
 from __future__ import annotations
 
-import logging
-import os
-import sys
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from communication import SimulatorBridge
-
-# The webcam module lives next to the agent folder.
-sys.path.append(str(Path(__file__).resolve().parent.parent / "smartspray-camera"))
-
-logger = logging.getLogger("smartspray.tools")
 
 ToolHandler = Callable[..., Awaitable[dict[str, Any]]]
 
@@ -46,7 +34,6 @@ class SmartSprayTools:
 
     def __init__(self, bridge: SimulatorBridge) -> None:
         self.bridge = bridge
-        self._camera: Any = None  # RoomMonitor, set by start_camera()
         self.registry: dict[str, ToolDefinition] = self._build_registry()
 
     def _build_registry(self) -> dict[str, ToolDefinition]:
@@ -74,14 +61,9 @@ class SmartSprayTools:
             ),
             ToolDefinition(
                 name="check_room_occupancy",
-                description=(
-                    "Inspect the room via webcam to detect people. Spraying may only start "
-                    "when room_confirmed_empty is true. occupied is null when the room "
-                    "status is unknown: treat null as occupied. Call this again right "
-                    "before spraying."
-                ),
+                description="Inspect the room via webcam (OpenCV) to detect people.",
                 parameters={},
-                status="implemented",
+                status="placeholder (Milestone 7)",
                 handler=self.check_room_occupancy,
             ),
             ToolDefinition(
@@ -138,56 +120,17 @@ class SmartSprayTools:
     async def get_simulator_status(self) -> dict[str, Any]:
         return await self.bridge.get_status()
 
-    # --- Webcam tool (Milestone 7) ---
-
-    def start_camera(self) -> None:
-        """Start watching the room in the background. Call once at agent startup.
-
-        Set the SMARTSPRAY_CAMERA environment variable to use another webcam
-        number (e.g. 1) or a video file.
-        """
-        try:
-            from smartspray_camera import CameraConfig, start_camera
-        except ImportError as exc:
-            logger.warning("Camera not available (%s). Run: pip install -r requirements.txt", exc)
-            return
-        source = os.environ.get("SMARTSPRAY_CAMERA", "0")
-        self._camera = start_camera(
-            CameraConfig(source=int(source) if source.isdigit() else source)
-        )
-
-    def stop_camera(self) -> None:
-        if self._camera is not None:
-            from smartspray_camera import stop_camera
-
-            stop_camera()
-            self._camera = None
+    # --- Placeholder tools (Milestones 7 & 8) ---
 
     async def check_room_occupancy(self) -> dict[str, Any]:
-        if self._camera is None:
-            return {
-                "ok": False,
-                "error": "camera_not_started",
-                "camera_working": False,
-                "occupied": None,
-                "people_count": None,
-                "room_confirmed_empty": False,
-                "message": "The camera is not running. Room status is unknown.",
-            }
-        status = self._camera.status()
-        result = {
-            "ok": status["camera_working"],
-            "camera_working": status["camera_working"],
-            "occupied": status["room_occupied"],
-            "people_count": status["person_count"],
-            "room_confirmed_empty": status["room_confirmed_empty"],
-            "message": status["message"],
+        return {
+            "ok": False,
+            "error": "not_implemented_yet",
+            "milestone": 7,
+            "camera_working": None,
+            "occupied": None,
+            "people_count": None,
         }
-        if not status["camera_working"]:
-            result["error"] = f"camera_{status['camera_status']}"
-        return result
-
-    # --- Placeholder tools (Milestone 8) ---
 
     async def get_weather(self, location: str = "") -> dict[str, Any]:
         return {

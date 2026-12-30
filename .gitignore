@@ -9,9 +9,6 @@ __pycache__/
 .venv/
 venv/
 
-# Downloaded YOLO models
-*.pt
-
 # OS / Editor
 .DS_Store
 Thumbs.db
