@@ -1,10 +1,8 @@
-"""SmartSpray Python Intelligent Agent entry point (Milestone 6).
+"""SmartSpray Python Intelligent Agent entry point (Milestones 6 to 8).
 
 Hosts the WebSocket server (ws://localhost:8765) for the Three.js browser
 simulator and exposes the agent tool layer. Includes a simple interactive CLI
-to verify end-to-end communication with the simulator before adding OpenCV
-webcam detection (Milestone 7), intelligent tools (Milestone 8), and autonomous
-reasoning (Milestone 9).
+to try every tool by hand before adding autonomous reasoning (Milestone 9).
 """
 
 from __future__ import annotations
@@ -36,20 +34,35 @@ class SmartSprayAgent:
         self.tools.start_camera()
 
     async def shutdown(self) -> None:
+        await self.tools.shutdown()
         self.tools.stop_camera()
         await self.bridge.stop()
 
     async def run_cli(self) -> None:
-        """Interactive console for testing simulator communication in Milestone 6."""
+        """Interactive console for testing the tools by hand."""
         print("\nSmartSpray Agent Backend ready.")
         print(f"WebSocket server: {self.bridge.url}")
         print("Open the browser simulator to connect, then type a command:")
-        print("  start   - send start_spray command")
-        print("  stop    - send stop_spray command")
-        print("  status  - request live simulator status")
-        print("  room    - check the room with the webcam")
-        print("  tools   - list registered agent tools")
-        print("  quit    - shut down the agent backend\n")
+        print("  room             - check the room with the webcam")
+        print("  weather [city]   - get the current weather")
+        print("  calc <m2>        - work out the spray time for a room")
+        print("  alarm [message]  - sound the warning (needed before spraying)")
+        print("  start <seconds>  - start spraying, if it is safe")
+        print("  stop             - stop spraying")
+        print("  status           - request live simulator status")
+        print("  tools            - list registered agent tools")
+        print("  quit             - shut down the agent backend\n")
+
+        # command -> (tool name, name of its argument or None)
+        commands = {
+            "room": ("check_room_occupancy", None),
+            "weather": ("get_weather", "location"),
+            "calc": ("calculate_spray_duration", "room_size_m2"),
+            "alarm": ("trigger_alarm", "message"),
+            "start": ("start_spray", "duration_seconds"),
+            "stop": ("stop_spray", None),
+            "status": ("get_simulator_status", None),
+        }
 
         while True:
             try:
@@ -58,29 +71,23 @@ class SmartSprayAgent:
                 print()
                 break
 
-            cmd = raw.strip().lower()
+            cmd, _, value = raw.strip().partition(" ")
+            cmd, value = cmd.lower(), value.strip()
             if not cmd:
                 continue
 
             if cmd in {"quit", "exit"}:
                 break
 
-            if cmd == "start":
-                result = await self.tools.invoke("start_spray")
-                print(json.dumps(result, indent=2))
-            elif cmd == "stop":
-                result = await self.tools.invoke("stop_spray")
-                print(json.dumps(result, indent=2))
-            elif cmd == "status":
-                result = await self.tools.invoke("get_simulator_status")
-                print(json.dumps(result, indent=2))
-            elif cmd == "room":
-                result = await self.tools.invoke("check_room_occupancy")
-                print(json.dumps(result, indent=2))
-            elif cmd == "tools":
+            if cmd == "tools":
                 print(json.dumps(self.tools.list_tools(), indent=2))
+            elif cmd in commands:
+                tool, argument = commands[cmd]
+                kwargs = {argument: value} if argument and value else {}
+                result = await self.tools.invoke(tool, **kwargs)
+                print(json.dumps(result, indent=2))
             else:
-                print(f"Unknown command: {cmd!r}. Try: start, stop, status, room, tools, quit.")
+                print(f"Unknown command: {cmd!r}. Try: {', '.join(commands)}, tools, quit.")
 
 
 async def main() -> None:
