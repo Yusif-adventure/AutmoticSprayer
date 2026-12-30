@@ -35,7 +35,8 @@ class SimulatorBridge:
         self._clients: set[ServerConnection] = set()
         self.last_status: dict[str, Any] = {}
         self.last_ack: dict[str, Any] = {}
-        self._pending_ack: asyncio.Future[dict[str, Any]] | None = None
+        # Waiting acks by command, so a stop sent during a start gets its own reply.
+        self._pending_acks: dict[str, list[asyncio.Future[dict[str, Any]]]] = {}
         self._pending_status: asyncio.Future[dict[str, Any]] | None = None
 
     @property
@@ -113,8 +114,9 @@ class SimulatorBridge:
                 payload.get("ok"),
                 payload.get("spraying"),
             )
-            if self._pending_ack and not self._pending_ack.done():
-                self._pending_ack.set_result(payload)
+            for future in self._pending_acks.get(payload.get("command"), []):
+                if not future.done():
+                    future.set_result(payload)
         else:
             logger.debug("Received simulator message: %s", payload)
 
@@ -154,17 +156,16 @@ class SimulatorBridge:
         if expect == "status":
             self._pending_status = future
         else:
-            self._pending_ack = future
-
-        sent = await self._broadcast({"command": command})
-        if sent == 0:
-            return {
-                "ok": False,
-                "error": "send_failed",
-                "command": command,
-            }
+            self._pending_acks.setdefault(command, []).append(future)
 
         try:
+            sent = await self._broadcast({"command": command})
+            if sent == 0:
+                return {
+                    "ok": False,
+                    "error": "send_failed",
+                    "command": command,
+                }
             response = await asyncio.wait_for(future, timeout=timeout)
             return {"ok": True, "response": response}
         except asyncio.TimeoutError:
@@ -176,8 +177,8 @@ class SimulatorBridge:
         finally:
             if expect == "status" and self._pending_status is future:
                 self._pending_status = None
-            if expect == "ack" and self._pending_ack is future:
-                self._pending_ack = None
+            if expect == "ack":
+                self._pending_acks[command].remove(future)
 
     async def start_spray(self) -> dict[str, Any]:
         """Command the simulator to start spraying."""

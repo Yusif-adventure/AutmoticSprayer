@@ -23,7 +23,11 @@ SmartSpray/
   agent/
     agent.py                    # Agent entry point & WebSocket CLI (Milestone 6)
     communication.py            # Async WebSocket server for simulator comms
-    tools.py                    # Registered agent tools (sim wired; vision/weather placeholders)
+    tools.py                    # Registered agent tools and spraying safety checks
+    config.py                   # Location, dose, flow rate and safety limits (Milestone 8)
+    weather.py                  # Open-Meteo weather lookup (Milestone 8)
+    alarm.py                    # Warning sound (Milestone 8)
+    tests/                      # Tool tests, no webcam or browser needed
     requirements.txt            # Python dependencies
   README.md
 ```
@@ -88,7 +92,31 @@ python -m venv .venv
 .\.venv\Scripts\python agent.py
 ```
 
-The agent hosts `ws://localhost:8765`. Once the browser simulator is open, the top-right **Agent** pill turns green (**Connected**), and you can test commands directly in the terminal (`start`, `stop`, `status`, `tools`, `quit`).
+The agent hosts `ws://localhost:8765`. Once the browser simulator is open, the top-right **Agent** pill turns green (**Connected**), and you can test commands directly in the terminal (`room`, `weather`, `calc`, `alarm`, `start`, `stop`, `status`, `tools`, `quit`).
+
+## Intelligent Tools (Milestone 8)
+
+| Tool | Argument | Purpose |
+|---|---|---|
+| `check_room_occupancy` | none | Is the room confirmed empty? |
+| `get_weather` | `location` | Temperature, humidity, rain and wind (Open-Meteo) |
+| `calculate_spray_duration` | `room_size_m2` | Amount of product and seconds to spray |
+| `trigger_alarm` | `message` | Sound the warning |
+| `start_spray` | `duration_seconds` | Start, if every safety check passes |
+| `stop_spray` | none | Stop now |
+| `get_simulator_status` | none | Live status and why the last spray stopped |
+
+`start_spray` is refused unless the room is confirmed empty, the alarm sounded at least 10 seconds ago (and under 5 minutes ago), and the duration is within the limit. While spraying, a watchdog stops the sprayer when time is up, someone enters, or the camera fails.
+
+The dose and flow rate in `agent/config.py` are **example values**. Replace them with the figures for your product and nozzle.
+
+The checks apply to the agent. The simulator's own Start button is a manual test control and bypasses them.
+
+Try it in the agent terminal: `room`, `calc 12`, `alarm`, wait 10 seconds, `start 16`.
+
+Run the tests from `SmartSpray\agent` with `python -m pytest`.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 
 ## Milestones
 
