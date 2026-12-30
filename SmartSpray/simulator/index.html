@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartSpray Simulator — DCIT 403</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-dot" aria-hidden="true"></div>
+          <div>
+            <h1>SmartSpray</h1>
+            <p class="subtitle">Intelligent Mosquito Spraying Simulator · DCIT 403</p>
+          </div>
+        </div>
+
+        <div class="status-pills">
+          <div class="pill" id="agent-connection-pill" data-state="disconnected">
+            <span class="pill-indicator"></span>
+            <span class="pill-label">Agent: <strong id="agent-status-text">Disconnected</strong></span>
+          </div>
+          <div class="pill" id="spray-status-pill" data-state="idle">
+            <span class="pill-indicator"></span>
+            <span class="pill-label">Status: <strong id="spray-status-text">Idle</strong></span>
+          </div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="viewport-panel" aria-label="3D Sprayer Viewport">
+          <div id="canvas-container" class="canvas-container"></div>
+
+          <div id="viewport-overlay" class="viewport-overlay hidden" role="status" aria-live="polite">
+            <div class="overlay-card" id="overlay-card">
+              <div class="overlay-spinner" id="overlay-spinner"></div>
+              <h2 id="overlay-title">Loading 3D Model…</h2>
+              <p id="overlay-message">Fetching <code>/models/Atomated_Sprayer_Assembly.glb</code></p>
+            </div>
+          </div>
+
+          <div class="viewport-hint">
+            Left-drag: Orbit · Scroll: Zoom · Right-drag: Pan
+          </div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="card">
+            <h2>Manual Controls</h2>
+            <p class="card-note">
+              For testing the simulator before connecting the Python intelligent agent via WebSockets.
+            </p>
+            <div class="button-row">
+              <button id="btn-start" class="btn btn-primary" type="button" disabled>
+                Start Spraying
+              </button>
+              <button id="btn-stop" class="btn btn-danger" type="button" disabled>
+                Stop Spraying
+              </button>
+            </div>
+            <p class="milestone-note" id="controls-note">
+              WebSocket interface ready at <code>ws://localhost:8765</code> (override with <code>?ws=...</code>).
+            </p>
+          </section>
+
+          <section class="card">
+            <h2>Telemetry</h2>
+            <dl class="metrics">
+              <div class="metric">
+                <dt>Head Angle</dt>
+                <dd id="head-angle">0.0°</dd>
+              </div>
+              <div class="metric">
+                <dt>Spray Duration</dt>
+                <dd id="spray-duration">00:00.0</dd>
+              </div>
+              <div class="metric">
+                <dt>Model Status</dt>
+                <dd id="model-status">Loading…</dd>
+              </div>
+              <div class="metric">
+                <dt>Scene Objects</dt>
+                <dd id="model-parts-count">—</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="card">
+            <h2>Model Inspection</h2>
+            <ul id="parts-list" class="parts-list">
+              <li class="muted">Waiting for GLB model to load…</li>
+            </ul>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
